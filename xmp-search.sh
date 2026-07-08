@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ $# -ne 1 ]; then
-  echo "Error: enter a single query (can be in quotes)." >&2
+  echo "Usage: $(basename $0) <query>" >&2
   exit 1
 fi
 

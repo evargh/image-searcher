@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ $# -ne 1 ]; then
-    echo "Error: incorrect input count." >&2
+    echo "Usage: $(basename $0) <file>." >&2
     exit 1
 fi
 

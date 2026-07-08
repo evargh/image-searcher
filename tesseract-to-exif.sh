@@ -5,6 +5,13 @@ set -euo pipefail
 overwrite=false
 # Number of parallel jobs (adjust if needed)
 parallel_jobs=4
+
+files=()
+if [ $# -eq 0 ]; then
+  echo "Usage: $(basename $0) [--overwrite] [--jobs N] <file>" >&2
+  exit 1
+fi
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --overwrite)
@@ -12,6 +19,10 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --jobs)
+            if [[ $# -lt 2 ]]; then
+              echo "Error: --jobs requires a number." >&2
+              exit 1
+            fi
             parallel_jobs="$2"
             shift 2
             ;;
@@ -21,6 +32,28 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+# LLM-generated
+# Test if code is a dir, if so expand 
+expanded_files=()
+for path in "${files[@]}"; do
+    if [[ -d "$path" ]]; then
+        while IFS= read -r -d '' file; do
+          expanded_files+=("$file")
+        done < <(find "$path" -type f \( \
+          -iname '*.jpg' -o \
+          -iname '*.jpeg' -o \
+          -iname '*.png' -o \
+          -iname '*.tif' -o \
+          -iname '*.tiff' \
+        \) -print0)
+    else
+        expanded_files+=("$path")
+    fi
+done
+files=("${expanded_files[@]}")
+
+
 export OVERWRITE="$overwrite"
 
 # Function to process a single file
@@ -48,14 +81,15 @@ process_file() {
   fi
 
   local description
-  if ! description=$(tesseract "$file" - --oem 1 -c tessedit_char_blacklist="|" 2>/dev/null); then
+  if ! description=$(tesseract "$file" - --oem 1 -c tessedit_char_blacklist="|" ); then
     echo "Error: tesseract failed on '$file'." >&2
     return 1
   fi
 
   echo "Processing '$file'."
+  
 
-  if ! exiftool -overwrite_original -XMP-dc:Description="$description" "$file" >/dev/null 2>&1; then
+  if ! exiftool -overwrite_original -XMP-dc:Description="$description" "$file" ; then
     echo "Error: exiftool failed on '$file'." >&2
     return 1
   fi
