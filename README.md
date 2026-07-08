@@ -3,6 +3,8 @@ I have too many images with text. This ocrs the text, uses exiftool to mutate th
 Dependencies:
  - tesseract
  - exiftool
- - rush
  - feh
  - zenity
+
+Optional Dependencies:
+ - rush
